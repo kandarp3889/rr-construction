@@ -9,20 +9,21 @@ export async function PUT(req: Request) {
 
   try {
     const c = (await req.json()) as CompanySettings;
-    const db = getDb();
-    db.prepare(`
-      UPDATE company SET
+    const db = await getDb();
+    await db.execute({
+      sql: `UPDATE company SET
         name = ?, tagline = ?, address = ?, city = ?, state = ?, state_code = ?,
         pincode = ?, gstin = ?, phone = ?, email = ?, financial_year = ?,
         invoice_prefix = ?, purchase_prefix = ?, receipt_prefix = ?, payment_prefix = ?,
         bank_name = ?, bank_account = ?, bank_ifsc = ?, terms = ?
-      WHERE id = 1
-    `).run(
-      c.name, c.tagline, c.address, c.city, c.state, c.stateCode,
-      c.pincode, c.gstin, c.phone, c.email, c.financialYear,
-      c.invoicePrefix, c.purchasePrefix, c.receiptPrefix, c.paymentPrefix,
-      c.bankName, c.bankAccount, c.bankIfsc, c.terms
-    );
+      WHERE id = 1`,
+      args: [
+        c.name, c.tagline, c.address, c.city, c.state, c.stateCode,
+        c.pincode, c.gstin, c.phone, c.email, c.financialYear,
+        c.invoicePrefix, c.purchasePrefix, c.receiptPrefix, c.paymentPrefix,
+        c.bankName, c.bankAccount, c.bankIfsc, c.terms,
+      ],
+    });
     return NextResponse.json({ company: c });
   } catch (err) {
     console.error("Update company error:", err);

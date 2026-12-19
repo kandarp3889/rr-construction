@@ -10,7 +10,7 @@ export async function DELETE(
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await context.params;
-  const db = getDb();
-  db.prepare("DELETE FROM vouchers WHERE id = ?").run(id);
+  const db = await getDb();
+  await db.execute({ sql: "DELETE FROM vouchers WHERE id = ?", args: [id] });
   return NextResponse.json({ ok: true });
 }

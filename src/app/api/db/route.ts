@@ -7,7 +7,7 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const db = getDb();
-  const data = readFullDatabase(db);
+  const db = await getDb();
+  const data = await readFullDatabase(db);
   return NextResponse.json(data);
 }

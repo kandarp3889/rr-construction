@@ -7,7 +7,7 @@ export async function POST() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const db = getDb();
-  replaceAccountingData(db, createSeedData());
-  return NextResponse.json(readFullDatabase(db));
+  const db = await getDb();
+  await replaceAccountingData(db, createSeedData());
+  return NextResponse.json(await readFullDatabase(db));
 }

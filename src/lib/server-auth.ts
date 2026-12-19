@@ -14,21 +14,25 @@ export interface SessionUser {
   createdAt: string;
 }
 
-export function createSession(userId: string): { token: string; expiresAt: Date } {
-  const db = getDb();
+export async function createSession(userId: string): Promise<{ token: string; expiresAt: Date }> {
+  const db = await getDb();
   const token = crypto.randomBytes(32).toString("hex");
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
-  db.prepare(
-    "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"
-  ).run(token, userId, now.toISOString(), expiresAt.toISOString());
+  await db.execute({
+    sql: "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+    args: [token, userId, now.toISOString(), expiresAt.toISOString()],
+  });
   return { token, expiresAt };
 }
 
-export function deleteSession(token: string | undefined) {
+export async function deleteSession(token: string | undefined) {
   if (!token) return;
-  const db = getDb();
-  db.prepare("DELETE FROM sessions WHERE token = ?").run(token);
+  const db = await getDb();
+  await db.execute({
+    sql: "DELETE FROM sessions WHERE token = ?",
+    args: [token],
+  });
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
@@ -36,29 +40,29 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at, s.expires_at
-       FROM sessions s
-       JOIN users u ON u.id = s.user_id
-       WHERE s.token = ?`
-    )
-    .get(token) as Record<string, string> | undefined;
+  const db = await getDb();
+  const res = await db.execute({
+    sql: `SELECT u.id, u.name, u.email, u.phone, u.role, u.created_at, s.expires_at
+          FROM sessions s
+          JOIN users u ON u.id = s.user_id
+          WHERE s.token = ?`,
+    args: [token],
+  });
 
+  const row = res.rows[0];
   if (!row) return null;
 
-  if (new Date(row.expires_at).getTime() < Date.now()) {
-    db.prepare("DELETE FROM sessions WHERE token = ?").run(token);
+  if (new Date(String(row.expires_at)).getTime() < Date.now()) {
+    await db.execute({ sql: "DELETE FROM sessions WHERE token = ?", args: [token] });
     return null;
   }
 
   return {
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    phone: row.phone,
-    role: row.role as SessionUser["role"],
-    createdAt: row.created_at,
+    id: String(row.id),
+    name: String(row.name),
+    email: String(row.email),
+    phone: String(row.phone ?? ""),
+    role: String(row.role) as SessionUser["role"],
+    createdAt: String(row.created_at),
   };
 }

@@ -10,18 +10,19 @@ export async function DELETE(
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await context.params;
-  const db = getDb();
-  const used = db
-    .prepare("SELECT COUNT(*) AS cnt FROM vouchers WHERE party_id = ? OR contra_account_id = ?")
-    .get(id, id) as { cnt: number };
+  const db = await getDb();
+  const res = await db.execute({
+    sql: "SELECT COUNT(*) AS cnt FROM vouchers WHERE party_id = ? OR contra_account_id = ?",
+    args: [id, id],
+  });
 
-  if (used.cnt > 0) {
+  if (Number(res.rows[0]?.cnt ?? 0) > 0) {
     return NextResponse.json(
       { error: "Cannot delete this party because it is referenced in existing vouchers." },
       { status: 409 }
     );
   }
 
-  db.prepare("DELETE FROM parties WHERE id = ?").run(id);
+  await db.execute({ sql: "DELETE FROM parties WHERE id = ?", args: [id] });
   return NextResponse.json({ ok: true });
 }

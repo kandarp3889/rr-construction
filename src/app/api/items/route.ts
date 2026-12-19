@@ -12,9 +12,9 @@ export async function POST(req: Request) {
     if (!it.id || !it.name) {
       return NextResponse.json({ error: "Item id and name are required." }, { status: 400 });
     }
-    const db = getDb();
-    db.prepare(`
-      INSERT INTO items (
+    const db = await getDb();
+    await db.execute({
+      sql: `INSERT INTO items (
         id, name, sku, hsn, unit, gst_rate, sale_rate, purchase_rate,
         opening_stock, low_stock_alert, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -27,13 +27,14 @@ export async function POST(req: Request) {
         sale_rate = excluded.sale_rate,
         purchase_rate = excluded.purchase_rate,
         opening_stock = excluded.opening_stock,
-        low_stock_alert = excluded.low_stock_alert
-    `).run(
-      it.id, it.name, it.sku ?? "", it.hsn ?? "", it.unit,
-      Number(it.gstRate) || 0, Number(it.saleRate) || 0,
-      Number(it.purchaseRate) || 0, Number(it.openingStock) || 0,
-      Number(it.lowStockAlert) || 0, it.createdAt ?? new Date().toISOString()
-    );
+        low_stock_alert = excluded.low_stock_alert`,
+      args: [
+        it.id, it.name, it.sku ?? "", it.hsn ?? "", it.unit,
+        Number(it.gstRate) || 0, Number(it.saleRate) || 0,
+        Number(it.purchaseRate) || 0, Number(it.openingStock) || 0,
+        Number(it.lowStockAlert) || 0, it.createdAt ?? new Date().toISOString(),
+      ],
+    });
     return NextResponse.json({ item: it });
   } catch (err) {
     console.error("Save item error:", err);

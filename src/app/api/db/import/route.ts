@@ -18,9 +18,9 @@ export async function POST(req: Request) {
     ) {
       return NextResponse.json({ error: "Invalid backup JSON format." }, { status: 400 });
     }
-    const db = getDb();
-    replaceAccountingData(db, body);
-    return NextResponse.json(readFullDatabase(db));
+    const db = await getDb();
+    await replaceAccountingData(db, body);
+    return NextResponse.json(await readFullDatabase(db));
   } catch (err) {
     console.error("Import error:", err);
     return NextResponse.json({ error: "Failed to import backup." }, { status: 500 });

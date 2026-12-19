@@ -15,27 +15,32 @@ export async function POST(req: Request) {
       );
     }
 
-    const db = getDb();
-    const row = db
-      .prepare("SELECT * FROM users WHERE lower(email) = ?")
-      .get(email) as Record<string, string> | undefined;
+    const db = await getDb();
+    const found = await db.execute({
+      sql: "SELECT * FROM users WHERE lower(email) = ?",
+      args: [email],
+    });
+    const row = found.rows[0];
 
-    if (!row || !verifyPasswordScrypt(password, row.salt, row.password_hash)) {
+    if (
+      !row ||
+      !verifyPasswordScrypt(password, String(row.salt), String(row.password_hash))
+    ) {
       return NextResponse.json(
         { error: "Invalid email or password." },
         { status: 401 }
       );
     }
 
-    const { token, expiresAt } = createSession(row.id);
+    const { token, expiresAt } = await createSession(String(row.id));
     const res = NextResponse.json({
       user: {
-        id: row.id,
-        name: row.name,
-        email: row.email,
-        phone: row.phone,
-        role: row.role,
-        createdAt: row.created_at,
+        id: String(row.id),
+        name: String(row.name),
+        email: String(row.email),
+        phone: String(row.phone ?? ""),
+        role: String(row.role),
+        createdAt: String(row.created_at),
       },
     });
     const isHttps =

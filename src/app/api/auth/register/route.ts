@@ -28,11 +28,12 @@ export async function POST(req: Request) {
       );
     }
 
-    const db = getDb();
-    const exists = db
-      .prepare("SELECT id FROM users WHERE lower(email) = ?")
-      .get(email);
-    if (exists) {
+    const db = await getDb();
+    const exists = await db.execute({
+      sql: "SELECT id FROM users WHERE lower(email) = ?",
+      args: [email],
+    });
+    if (exists.rows.length > 0) {
       return NextResponse.json(
         { error: "An account with this email already exists." },
         { status: 409 }
@@ -43,12 +44,13 @@ export async function POST(req: Request) {
     const createdAt = new Date().toISOString();
     const { salt, hash } = hashPasswordScrypt(password);
 
-    db.prepare(
-      `INSERT INTO users (id, name, email, phone, role, salt, password_hash, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(id, name, email, phone, role, salt, hash, createdAt);
+    await db.execute({
+      sql: `INSERT INTO users (id, name, email, phone, role, salt, password_hash, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [id, name, email, phone, role, salt, hash, createdAt],
+    });
 
-    const { token, expiresAt } = createSession(id);
+    const { token, expiresAt } = await createSession(id);
     const res = NextResponse.json({
       user: { id, name, email, phone, role, createdAt },
     });

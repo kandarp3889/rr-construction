@@ -12,9 +12,9 @@ export async function POST(req: Request) {
     if (!p.id || !p.name) {
       return NextResponse.json({ error: "Party id and name are required." }, { status: 400 });
     }
-    const db = getDb();
-    db.prepare(`
-      INSERT INTO parties (
+    const db = await getDb();
+    await db.execute({
+      sql: `INSERT INTO parties (
         id, name, type, gstin, phone, email, address, state, state_code,
         opening_balance, opening_side, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -28,12 +28,13 @@ export async function POST(req: Request) {
         state = excluded.state,
         state_code = excluded.state_code,
         opening_balance = excluded.opening_balance,
-        opening_side = excluded.opening_side
-    `).run(
-      p.id, p.name, p.type, p.gstin ?? "", p.phone ?? "", p.email ?? "",
-      p.address ?? "", p.state, p.stateCode,
-      Number(p.openingBalance) || 0, p.openingSide, p.createdAt ?? new Date().toISOString()
-    );
+        opening_side = excluded.opening_side`,
+      args: [
+        p.id, p.name, p.type, p.gstin ?? "", p.phone ?? "", p.email ?? "",
+        p.address ?? "", p.state, p.stateCode,
+        Number(p.openingBalance) || 0, p.openingSide, p.createdAt ?? new Date().toISOString(),
+      ],
+    });
     return NextResponse.json({ party: p });
   } catch (err) {
     console.error("Save party error:", err);
