@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { createClient, type Client, type InStatement } from "@libsql/client";
+import { createClient, type Client, type InStatement } from "@libsql/client/web";
 import type { AppDatabase, CompanySettings, Item, Party, Voucher, VoucherLineItem } from "./types";
 import { createSeedData } from "./seed";
 
@@ -31,12 +31,21 @@ function getClient(): Client {
         url: remoteUrl,
         authToken: process.env.TURSO_AUTH_TOKEN?.trim(),
       });
+    } else if (process.env.VERCEL) {
+      throw new Error(
+        "Database not configured: add TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel Environment Variables and redeploy."
+      );
     } else {
       const dataDir = path.join(process.cwd(), "data");
       if (!fs.existsSync(dataDir)) {
         fs.mkdirSync(dataDir, { recursive: true });
       }
-      globalThis.__rrLibsqlClient = createClient({
+      // Dynamically load local file client only outside serverless deployments
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { createClient: createLocalClient } = require("@libsql/client") as {
+        createClient: typeof createClient;
+      };
+      globalThis.__rrLibsqlClient = createLocalClient({
         url: `file:${path.join(dataDir, "rr-construction.db")}`,
       });
     }

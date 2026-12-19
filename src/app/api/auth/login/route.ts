@@ -56,6 +56,16 @@ export async function POST(req: Request) {
     return res;
   } catch (err) {
     console.error("Login error:", err);
-    return NextResponse.json({ error: "Login failed." }, { status: 500 });
+    const msg = err instanceof Error ? err.message : "Login failed.";
+    const safeMessage =
+      msg.includes("TURSO_") ||
+      msg.includes("Database not configured") ||
+      msg.includes("UNAUTHORIZED") ||
+      msg.includes("SQLITE") ||
+      msg.includes("URL_") ||
+      msg.includes("HTTP")
+        ? msg
+        : "Login failed. Please check database configuration.";
+    return NextResponse.json({ error: safeMessage }, { status: 500 });
   }
 }

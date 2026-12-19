@@ -67,6 +67,16 @@ export async function POST(req: Request) {
     return res;
   } catch (err) {
     console.error("Register error:", err);
-    return NextResponse.json({ error: "Registration failed." }, { status: 500 });
+    const msg = err instanceof Error ? err.message : "Registration failed.";
+    const safeMessage =
+      msg.includes("TURSO_") ||
+      msg.includes("Database not configured") ||
+      msg.includes("UNAUTHORIZED") ||
+      msg.includes("SQLITE") ||
+      msg.includes("URL_") ||
+      msg.includes("HTTP")
+        ? msg
+        : "Registration failed. Please check database configuration.";
+    return NextResponse.json({ error: safeMessage }, { status: 500 });
   }
 }
